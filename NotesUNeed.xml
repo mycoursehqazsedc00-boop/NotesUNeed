@@ -4369,6 +4369,14 @@
     			<OnShow>
     				NuN_CheckTarget();
     			</OnShow>
+    			<OnEnter>
+    				NuNMicroBorder:Show();
+    			</OnEnter>
+    			<OnLeave>
+    				if ( not MouseIsOver(NuNMicroFrame) ) then
+    					NuNMicroBorder:Hide();
+    				end
+    			</OnLeave>
     			<OnUpdate>
     				NuN_OnUpdate(arg1);
     			</OnUpdate>
@@ -4430,9 +4438,13 @@
 						NuN_Options();
 					</OnClick>
 					<OnEnter>
+						NuNMicroBorder:Show();
 						NuN_OptionsButton_OnEnter();
 					</OnEnter>
 					<OnLeave>
+						if ( not MouseIsOver(NuNMicroFrame) ) then
+							NuNMicroBorder:Hide();
+						end
 						NuN_TTButton_OnLeave();
 					</OnLeave>
 				</Scripts>
@@ -4465,9 +4477,13 @@
 						NuN_DisplayAll();
 					</OnClick>
 					<OnEnter>
+						NuNMicroBorder:Show();
 						NuN_BrowseButton_OnEnter();
 					</OnEnter>
 					<OnLeave>
+						if ( not MouseIsOver(NuNMicroFrame) ) then
+							NuNMicroBorder:Hide();
+						end
 						NuN_TTButton_OnLeave();
 					</OnLeave>
 				</Scripts>
@@ -4526,9 +4542,13 @@
 						NuN_FromTarget(false);
 					</OnClick>
 					<OnEnter>
+						NuNMicroBorder:Show();
 						NuN_ContactButton_OnEnter();
 					</OnEnter>
 					<OnLeave>
+						if ( not MouseIsOver(NuNMicroFrame) ) then
+							NuNMicroBorder:Hide();
+						end
 						NuN_TTButton_OnLeave();
 					</OnLeave>
 				</Scripts>
@@ -4561,9 +4581,13 @@
 						NuN_ShowNewGNote();
 					</OnClick>
 					<OnEnter>
+						NuNMicroBorder:Show();
 						NuN_GNoteButton_OnEnter();
 					</OnEnter>
 					<OnLeave>
+						if ( not MouseIsOver(NuNMicroFrame) ) then
+							NuNMicroBorder:Hide();
+						end
 						NuN_TTButton_OnLeave();
 					</OnLeave>
 				</Scripts>

@@ -14,6 +14,7 @@ The notes manager itself uses only the stock 1.12 API and needs no client mod. O
 |---|---|---|
 | [SuperWoW](https://github.com/balakethelock/SuperWoW) | `ExportFile` / `ImportFile`: crash-safe backup files (`.txt` in `<WoW folder>\imports`) | Optional |
 | [VanillaHelpers](https://github.com/isfir/VanillaHelpers) | `WriteFile` / `ReadFile`: fallback backup backend if SuperWoW is not present | Optional |
+| [ClassicAPI](https://github.com/brues-code/ClassicAPI) | `C_PlayerCache` / `C_PlayerInfo`: resolves cached player faction, race, class, and sex in `NuN_Target()` without `TargetByName` | Optional |
 
 Without either mod, nothing changes and no extra work is done.
 
@@ -58,6 +59,7 @@ Without either mod, nothing changes and no extra work is done.
 - **WoW 1.12.1 `UnitSex` fix**: `NuN_Target` and `NuN_AutoNote` now map `UnitSex` (`2` = Male, `3` = Female) properly instead of treating every target as Female or saving out-of-bounds indices (`3`/`4`).
 - **Tooltip & UI fixes**: quoted `"ANCHOR_BOTTOMRIGHT"` in `NuN_TTCheckBox_OnClick`, added `"ANCHOR_RIGHT"` in `NuN_bHaveTTCheckBox_OnEnter`, nil-guarded `gtName` in `NuN_GameTooltip_OnShow`, and prevented `NuN_Target` from clearing the current target when already targeting/mousing over the contact.
 - **Transmit & MapNotes fixes**: nil-guarded lookup fields in `NuN_Transmit`, and fixed `NuN_UpdateMapNotesIndex` so empty map-pin tables are cleaned up after deleting the last note.
+- **Performance & ClassicAPI**: removed the per-frame `MouseIsOver(NuNMicroFrame)` `OnUpdate` check (moved `NuNMicroBorder` show/hide to `OnEnter`/`OnLeave` events on `NuNMicroFrame` and its buttons), added an early return in `NuN_OnUpdate`, and added optional `C_PlayerCache` / `C_PlayerInfo` lookup in `NuN_Target()` to populate player info without disturbing your current target.
 
 ### 3.23: backup and restore
 - New file `NuNBackup.lua`: crash-safe backup and restore of all notes. WoW only writes addon data on a clean logout or `/reload`, so a game crash used to lose every note made that session.

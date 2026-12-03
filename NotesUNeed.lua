@@ -658,6 +658,10 @@ function NuN_ShowWhoNote(cName)
 		NuN_AllianceSetup();
 	end
 	NuN_ShowNote();
+	local cacheFaction, cacheRace, cacheClass, cacheSex = NuN_LookupPlayerCache(cName);
+	if ( ( cacheRace ~= nil ) or ( cacheClass ~= nil ) ) then
+		NuN_ApplyPlayerInfo(cacheFaction, cacheRace, cacheClass, cacheSex);
+	end
 end
 
 
@@ -2547,6 +2551,85 @@ end
 
 
 
+local NUN_HORDE_ENG_RACES = {
+	Orc = true,
+	Tauren = true,
+	Troll = true,
+	Scourge = true,
+	Undead = true,
+	Goblin = true,
+};
+
+local NUN_ALLIANCE_ENG_RACES = {
+	Dwarf = true,
+	Gnome = true,
+	Human = true,
+	NightElf = true,
+	HighElf = true,
+};
+
+local function NuN_LookupPlayerCache(name)
+	if ( ( not name ) or ( CLASSIC_API_VERSION == nil ) or ( type(C_PlayerCache) ~= "table" ) or ( type(C_PlayerCache.GetPlayerInfoByName) ~= "function" ) ) then
+		return nil;
+	end
+	local locClass, _, locRace, engRace, sex, _, _, guid = C_PlayerCache.GetPlayerInfoByName(name);
+	if ( ( not locRace ) and ( not locClass ) ) then
+		if ( ( guid ) and ( type(C_PlayerInfo) == "table" ) and ( type(C_PlayerInfo.IsPlayerDataCachedByGUID) == "function" ) and ( not C_PlayerInfo.IsPlayerDataCachedByGUID(guid) ) and ( type(C_PlayerInfo.RequestLoadPlayerDataByGUID) == "function" ) ) then
+			C_PlayerInfo.RequestLoadPlayerDataByGUID(guid);
+		end
+		return nil;
+	end
+	local lFaction = nil;
+	if ( engRace ) then
+		if ( NUN_HORDE_ENG_RACES[engRace] ) then
+			lFaction = "Horde";
+		elseif ( NUN_ALLIANCE_ENG_RACES[engRace] ) then
+			lFaction = "Alliance";
+		end
+	end
+	return lFaction, locRace, locClass, sex;
+end
+
+local function NuN_ApplyPlayerInfo(lFaction, lRace, lClass, lSex)
+	if ( ( lFaction == "Horde" ) or ( lFaction == "Alliance" ) ) and ( lFaction ~= c_faction ) then
+		c_faction = lFaction;
+		if ( c_faction == "Horde" ) then
+			NuN_HordeSetup();
+		else
+			NuN_AllianceSetup();
+		end
+	end
+
+	if ( lRace ~= nil ) then
+		c_race = lRace;
+		ddRace = NuNGet_TableID(Races, c_race);
+		UIDropDownMenu_SetSelectedID(NuNRaceDropDown, ddRace);
+		UIDropDownMenu_SetText(c_race, NuNRaceDropDown);
+	end
+
+	if ( lClass ~= nil ) then
+		c_class = lClass;
+		ddClass = NuNGet_TableID(Classes, c_class);
+		UIDropDownMenu_SetSelectedID(NuNClassDropDown, ddClass);
+		UIDropDownMenu_SetText(c_class, NuNClassDropDown);
+	end
+
+	if ( lSex ~= nil ) then
+		if ( ( lSex == 2 ) or ( lSex == 0 ) ) then
+			lsex = NUN_MALE;
+		elseif ( lSex == 3 ) then
+			lsex = NUN_FEMALE;
+		else
+			lsex = nil;
+		end
+		if ( lsex ) then
+			ddSex = NuNGet_TableID(Sexes, lsex);
+			UIDropDownMenu_SetSelectedID(NuNSexDropDown, ddSex);
+			UIDropDownMenu_SetText(lsex, NuNSexDropDown);
+		end
+	end
+end
+
 function NuN_Target()
 	local lName;
 	local lRace;
@@ -2558,6 +2641,7 @@ function NuN_Target()
 	local lgRank;
 	local lgRankIndex;
 	local theUnitID = nil;
+	local cacheFaction, cacheRace, cacheClass, cacheSex = nil, nil, nil, nil;
 
 	if ( UnitName("target") == c_name ) then
 		theUnitID = "target";
@@ -2573,7 +2657,11 @@ function NuN_Target()
 		theUnitID = NuN_CheckRaidByName(c_name);
 	end
 
-	if ( theUnitID == nil ) then
+	if ( ( theUnitID == nil ) and ( not unitTest ) ) then
+		cacheFaction, cacheRace, cacheClass, cacheSex = NuN_LookupPlayerCache(c_name);
+	end
+
+	if ( ( theUnitID == nil ) and ( cacheRace == nil ) and ( cacheClass == nil ) ) then
 		TargetByName(c_name);
 		lName = UnitName("target");
 		if ( lName == c_name ) then
@@ -2587,47 +2675,7 @@ function NuN_Target()
 		unitTest = false;
 	else
 		if ( theUnitID ~= nil ) then
-			local lFaction = UnitFactionGroup(theUnitID);
-			if ( ( lFaction == "Horde" ) or ( lFaction == "Alliance" ) ) and ( lFaction ~= c_faction ) then
-				c_faction = lFaction;
-				if ( c_faction == "Horde" ) then
-					NuN_HordeSetup();
-				else
-					NuN_AllianceSetup();
-				end
-			end
-
-			lRace = UnitRace(theUnitID);
-			if ( lRace ~= nil ) then
-				c_race = lRace;
-				ddRace = NuNGet_TableID(Races, c_race);
-				UIDropDownMenu_SetSelectedID(NuNRaceDropDown, ddRace);
-				UIDropDownMenu_SetText(c_race, NuNRaceDropDown);
-			end
-
-			lClass = UnitClass(theUnitID);
-			if ( lClass ~= nil ) then
-				c_class = lClass;
-				ddClass = NuNGet_TableID(Classes, c_class);
-				UIDropDownMenu_SetSelectedID(NuNClassDropDown, ddClass);
-				UIDropDownMenu_SetText(c_class, NuNClassDropDown);
-			end
-
-			lSex = UnitSex(theUnitID);
-			if ( lSex ~= nil ) then
-				if ( ( lSex == 2 ) or ( lSex == 0 ) ) then
-					lsex = NUN_MALE;
-				elseif ( lSex == 3 ) then
-					lsex = NUN_FEMALE;
-				else
-					lsex = nil;
-				end
-				if ( lsex ) then
-					ddSex = NuNGet_TableID(Sexes, lsex);
-					UIDropDownMenu_SetSelectedID(NuNSexDropDown, ddSex);
-					UIDropDownMenu_SetText(lsex, NuNSexDropDown);
-				end
-			end
+			NuN_ApplyPlayerInfo(UnitFactionGroup(theUnitID), UnitRace(theUnitID), UnitClass(theUnitID), UnitSex(theUnitID));
 
 			lPvPRankID = UnitPVPRank(theUnitID);
 			if ( lPvPRankID ~= nil ) and ( lPvPRankID > 0 ) then
@@ -2679,6 +2727,8 @@ function NuN_Target()
 				end
 			end
 
+		elseif ( ( cacheRace ~= nil ) or ( cacheClass ~= nil ) ) then
+			NuN_ApplyPlayerInfo(cacheFaction, cacheRace, cacheClass, cacheSex);
 		end
 	end
 	return theUnitID;
@@ -3873,18 +3923,15 @@ end
 
 
 function NuN_OnUpdate(arg1)
-	if ( ( NuNMicroFrame:IsVisible() ) and ( MouseIsOver(NuNMicroFrame) ) ) then
-		NuNMicroBorder:Show();
-	else
-		NuNMicroBorder:Hide();
-	end
-
 	if ( noTipAnchor ) then
 		NuN_GameTooltip_OnShow();
 	end
 
 	timeSinceLastUpdate = timeSinceLastUpdate + arg1;
-	if ( ( timeSinceLastUpdate > updateInterval ) and ( not UnitAffectingCombat("player") ) ) then
+	if ( timeSinceLastUpdate <= updateInterval ) then
+		return;
+	end
+	if ( not UnitAffectingCombat("player") ) then
 		if ( not NuNData[pKey][pName] ) then
 			NuN_AutoNote();
 		end
@@ -3967,6 +4014,10 @@ function NuN_CreateContact(contactName, tFaction)
 	gNote = nil;
 	gOfficerNote = nil;
 	NuN_ShowNote();
+	local cacheFaction, cacheRace, cacheClass, cacheSex = NuN_LookupPlayerCache(contactName);
+	if ( ( cacheRace ~= nil ) or ( cacheClass ~= nil ) ) then
+		NuN_ApplyPlayerInfo(cacheFaction, cacheRace, cacheClass, cacheSex);
+	end
 end
 
 
